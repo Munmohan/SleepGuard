@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SleepGuard — Sleep Better, Perform Better</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #080e1a;
+    --surface: #0d1627;
+    --surface2: #111d33;
+    --border: rgba(99,179,255,0.12);
+    --accent: #3b8bff;
+    --accent2: #7c3aed;
+    --star: #f0c040;
+    --text: #e8f0ff;
+    --muted: #7a90b8;
+    --danger: #ff4d6d;
+    --success: #22d3a5;
+    --warning: #f59e0b;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── STARFIELD ── */
+  #stars {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background: radial-gradient(ellipse at 20% 30%, rgba(59,139,255,0.08) 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 70%, rgba(124,58,237,0.07) 0%, transparent 60%);
+  }
+  .star {
+    position: absolute; border-radius: 50%;
+    background: white; animation: twinkle var(--d) ease-in-out infinite;
+  }
+  @keyframes twinkle {
+    0%,100%{opacity:0.2;transform:scale(1)}
+    50%{opacity:1;transform:scale(1.4)}
+  }
+
+  /* ── LAYOUT ── */
+  .app { position:relative; z-index:1; max-width:720px; margin:0 auto; padding:2rem 1.5rem 4rem; }
+
+  /* ── HEADER ── */
+  header { text-align:center; padding:3rem 0 2.5rem; }
+  .logo-icon { font-size:3rem; display:block; margin-bottom:.5rem; animation: float 4s ease-in-out infinite; }
+  @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+  header h1 {
+    font-family:'Syne',sans-serif; font-size:2.8rem; font-weight:800; letter-spacing:-1px;
+    background: linear-gradient(135deg, #7ecfff 0%, #3b8bff 50%, #a78bfa 100%);
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+  }
+  header p { color:var(--muted); font-size:1rem; margin-top:.5rem; letter-spacing:.3px; }
+
+  /* ── PROGRESS BAR ── */
+  .progress-wrap { margin: 0 0 2rem; }
+  .progress-labels { display:flex; justify-content:space-between; margin-bottom:.5rem; }
+  .step-label { font-size:.7rem; font-family:'Syne',sans-serif; font-weight:600; letter-spacing:.5px; text-transform:uppercase; color:var(--muted); transition:.3s; }
+  .step-label.active { color:var(--accent); }
+  .step-label.done { color:var(--success); }
+  .progress-bar { height:3px; background:var(--surface2); border-radius:4px; overflow:hidden; }
+  .progress-fill { height:100%; background:linear-gradient(90deg,var(--accent),var(--accent2)); border-radius:4px; transition:width .5s cubic-bezier(.4,0,.2,1); }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius:20px;
+    padding:2rem;
+    margin-bottom:1.5rem;
+    display:none;
+    animation: slideUp .4s cubic-bezier(.4,0,.2,1);
+  }
+  .card.active { display:block; }
+  @keyframes slideUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+
+  .card-title {
+    font-family:'Syne',sans-serif; font-size:1.3rem; font-weight:700;
+    margin-bottom:.3rem; color:var(--text);
+  }
+  .card-sub { color:var(--muted); font-size:.88rem; margin-bottom:1.5rem; line-height:1.5; }
+
+  /* ── FORM ELEMENTS ── */
+  .field { margin-bottom:1.2rem; }
+  label { display:block; font-size:.8rem; font-weight:500; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; margin-bottom:.4rem; }
+
+  input[type=text], input[type=time], select, textarea {
+    width:100%; background:var(--surface2); border:1px solid var(--border);
+    border-radius:10px; padding:.75rem 1rem; color:var(--text);
+    font-family:'DM Sans',sans-serif; font-size:.95rem; outline:none;
+    transition:border-color .2s, box-shadow .2s;
+  }
+  input[type=text]:focus, input[type=time]:focus, select:focus, textarea:focus {
+    border-color:var(--accent); box-shadow:0 0 0 3px rgba(59,139,255,.15);
+  }
+  textarea { resize:vertical; min-height:80px; }
+  select option { background:var(--surface2); }
+
+  .radio-group { display:flex; gap:.6rem; flex-wrap:wrap; }
+  .radio-btn {
+    flex:1; min-width:80px; padding:.55rem .5rem; border-radius:10px;
+    border:1px solid var(--border); background:var(--surface2);
+    color:var(--muted); font-size:.85rem; font-family:'DM Sans',sans-serif;
+    cursor:pointer; text-align:center; transition:.2s;
+  }
+  .radio-btn:hover { border-color:var(--accent); color:var(--text); }
+  .radio-btn.selected { background:rgba(59,139,255,.15); border-color:var(--accent); color:var(--accent); font-weight:500; }
+
+  /* ── BUTTONS ── */
+  .btn {
+    display:inline-flex; align-items:center; gap:.5rem;
+    padding:.75rem 1.8rem; border-radius:12px; border:none;
+    font-family:'Syne',sans-serif; font-weight:700; font-size:.9rem;
+    cursor:pointer; transition:.25s; letter-spacing:.3px;
+  }
+  .btn-primary {
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    color:white; box-shadow:0 4px 20px rgba(59,139,255,.3);
+  }
+  .btn-primary:hover { transform:translateY(-2px); box-shadow:0 6px 28px rgba(59,139,255,.4); }
+  .btn-ghost { background:var(--surface2); color:var(--muted); border:1px solid var(--border); }
+  .btn-ghost:hover { color:var(--text); border-color:var(--accent); }
+  .btn-row { display:flex; gap:.8rem; justify-content:flex-end; margin-top:1.5rem; flex-wrap:wrap; }
+
+  /* ── REACTION TEST ── */
+  #reaction-box {
+    background:var(--surface2); border-radius:14px; padding:1.5rem;
+    text-align:center; cursor:pointer; border:2px solid var(--border);
+    transition:.2s; user-select:none; margin:1rem 0;
+  }
+  #reaction-box:hover { border-color:var(--accent); }
+  #reaction-box.waiting { border-color:var(--danger); background:rgba(255,77,109,.07); }
+  #reaction-box.go { border-color:var(--success); background:rgba(34,211,165,.1); }
+  #reaction-box p { font-family:'Syne',sans-serif; font-size:1.1rem; font-weight:700; }
+  #reaction-result { text-align:center; font-size:.95rem; margin-top:.5rem; min-height:24px; }
+
+  /* ── AI LOADER ── */
+  .ai-loader { display:none; text-align:center; padding:2rem; }
+  .ai-loader.active { display:block; }
+  .moon-orbit { width:60px; height:60px; margin:0 auto 1rem; position:relative; }
+  .moon-orbit::before {
+    content:''; position:absolute; inset:0; border-radius:50%;
+    border:2px solid var(--border); border-top-color:var(--accent);
+    animation:spin 1s linear infinite;
+  }
+  .moon-orbit::after { content:'🌙'; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); font-size:1.5rem; }
+  @keyframes spin { to{transform:rotate(360deg)} }
+  .ai-loader p { color:var(--muted); font-size:.9rem; }
+  .typing-dots span { display:inline-block; width:6px; height:6px; background:var(--accent); border-radius:50%; margin:0 2px; animation:bounce .8s infinite; }
+  .typing-dots span:nth-child(2){animation-delay:.15s}
+  .typing-dots span:nth-child(3){animation-delay:.3s}
+  @keyframes bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+
+  /* ── REPORT ── */
+  #report { display:none; animation:slideUp .5s ease; }
+  #report.active { display:block; }
+
+  .report-header {
+    background:linear-gradient(135deg,rgba(59,139,255,.15),rgba(124,58,237,.15));
+    border:1px solid var(--border); border-radius:20px;
+    padding:2rem; text-align:center; margin-bottom:1.5rem;
+  }
+  .report-header h2 { font-family:'Syne',sans-serif; font-size:1.6rem; font-weight:800; }
+  .report-header .date { color:var(--muted); font-size:.85rem; margin-top:.3rem; }
+
+  .risk-badge {
+    display:inline-block; padding:.35rem 1rem; border-radius:20px;
+    font-family:'Syne',sans-serif; font-weight:700; font-size:.85rem;
+    margin-top:1rem; letter-spacing:.5px;
+  }
+  .risk-low { background:rgba(34,211,165,.15); color:var(--success); border:1px solid rgba(34,211,165,.3); }
+  .risk-medium { background:rgba(245,158,11,.12); color:var(--warning); border:1px solid rgba(245,158,11,.3); }
+  .risk-high { background:rgba(255,77,109,.12); color:var(--danger); border:1px solid rgba(255,77,109,.3); }
+
+  .section-block {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:16px; padding:1.5rem; margin-bottom:1rem;
+  }
+  .section-block h3 {
+    font-family:'Syne',sans-serif; font-size:1rem; font-weight:700;
+    color:var(--accent); margin-bottom:.8rem; display:flex; align-items:center; gap:.5rem;
+  }
+  .section-block p, .section-block li { font-size:.9rem; color:#b8cae8; line-height:1.7; }
+  .section-block ul { padding-left:1.2rem; }
+  .section-block li { margin-bottom:.3rem; }
+
+  .tracker-table { width:100%; border-collapse:collapse; margin-top:.8rem; }
+  .tracker-table th {
+    font-family:'Syne',sans-serif; font-size:.75rem; font-weight:600;
+    color:var(--muted); text-transform:uppercase; letter-spacing:.5px;
+    padding:.6rem; text-align:left; border-bottom:1px solid var(--border);
+  }
+  .tracker-table td {
+    padding:.7rem; border-bottom:1px solid rgba(99,179,255,.06);
+    font-size:.85rem; color:var(--muted);
+  }
+  .tracker-table tr:last-child td { border-bottom:none; }
+  .tracker-table .dot { width:10px; height:10px; border-radius:50%; background:var(--surface2); border:1px solid var(--border); display:inline-block; }
+
+  .tip-box {
+    background:linear-gradient(135deg,rgba(124,58,237,.1),rgba(59,139,255,.08));
+    border:1px solid rgba(124,58,237,.2); border-radius:14px; padding:1.2rem;
+    margin-bottom:1rem;
+  }
+  .tip-box p { font-size:.88rem; color:#c4b5fd; line-height:1.6; font-style:italic; }
+
+  .score-row { display:flex; gap:1rem; flex-wrap:wrap; margin:1rem 0; }
+  .score-chip {
+    flex:1; min-width:120px; background:var(--surface2); border:1px solid var(--border);
+    border-radius:12px; padding:1rem; text-align:center;
+  }
+  .score-chip .val { font-family:'Syne',sans-serif; font-size:1.6rem; font-weight:800; color:var(--accent); }
+  .score-chip .lbl { font-size:.72rem; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; margin-top:.2rem; }
+
+  .phone-off-time {
+    background:rgba(59,139,255,.1); border:1px solid rgba(59,139,255,.25);
+    border-radius:14px; padding:1.2rem; text-align:center; margin:1rem 0;
+  }
+  .phone-off-time .time-big { font-family:'Syne',sans-serif; font-size:2.5rem; font-weight:800; color:var(--accent); }
+  .phone-off-time p { color:var(--muted); font-size:.82rem; margin-top:.2rem; }
+
+  /* ── REACTION SCORE ── */
+  .reaction-chip {
+    display:inline-flex; align-items:center; gap:.4rem;
+    background:var(--surface2); border:1px solid var(--border);
+    border-radius:10px; padding:.4rem .9rem; font-size:.85rem;
+  }
+
+  /* ── FOOTER ── */
+  footer { text-align:center; padding:2rem 0 0; color:var(--muted); font-size:.78rem; }
+  footer span { color:var(--accent); }
+
+  @media(max-width:480px){
+    header h1 { font-size:2rem; }
+    .card { padding:1.5rem; }
+    .score-row { flex-direction:column; }
+    .phone-off-time .time-big { font-size:2rem; }
+  }
+</style>
+</head>
+<body>
+
+<div id="stars"></div>
+
+<div class="app">
+  <header>
+    <span class="logo-icon">🌙</span>
+    <h1>SleepGuard</h1>
+    <p>Sleep better · Think sharper · Perform stronger</p>
+  </header>
+
+  <!-- PROGRESS -->
+  <div class="progress-wrap">
+    <div class="progress-labels">
+      <span class="step-label active" id="lbl-1">Profile</span>
+      <span class="step-label" id="lbl-2">Habits</span>
+      <span class="step-label" id="lbl-3">Alertness</span>
+      <span class="step-label" id="lbl-4">Report</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="prog-fill" style="width:25%"></div></div>
+  </div>
+
+  <!-- STEP 1: Profile -->
+  <div class="card active" id="step1">
+    <div class="card-title">👤 Your Sleep Profile</div>
+    <div class="card-sub">Let's set up your personal baseline in under 2 minutes.</div>
+
+    <div class="field">
+      <label>Your Name</label>
+      <input type="text" id="name" placeholder="e.g. Munmohan"/>
+    </div>
+    <div class="field">
+      <label>Target Bedtime</label>
+      <input type="time" id="bedtime" value="23:00"/>
+    </div>
+    <div class="field">
+      <label>Wake-up Time</label>
+      <input type="time" id="waketime" value="06:30"/>
+    </div>
+    <div class="field">
+      <label>Academic Workload</label>
+      <div class="radio-group" id="workload-group">
+        <div class="radio-btn" data-val="Low">🟢 Low</div>
+        <div class="radio-btn" data-val="Medium">🟡 Medium</div>
+        <div class="radio-btn" data-val="High">🔴 High</div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="goStep(2)">Next →</button>
+    </div>
+  </div>
+
+  <!-- STEP 2: Habits -->
+  <div class="card" id="step2">
+    <div class="card-title">📱 Late-Night Phone Habits</div>
+    <div class="card-sub">Be honest — this data only helps you. No judgement here.</div>
+
+    <div class="field">
+      <label>Describe your late-night phone habits</label>
+      <textarea id="habits" placeholder="e.g. I usually scroll Instagram and YouTube Shorts for 1-2 hrs after 10 PM and end up sleeping much later than planned."></textarea>
+    </div>
+
+    <div class="field">
+      <label>Which apps do you use most at night?</label>
+      <div class="radio-group" id="apps-group" style="flex-wrap:wrap;">
+        <div class="radio-btn" data-val="Instagram">Instagram</div>
+        <div class="radio-btn" data-val="YouTube">YouTube</div>
+        <div class="radio-btn" data-val="Twitter/X">Twitter/X</div>
+        <div class="radio-btn" data-val="Reddit">Reddit</div>
+        <div class="radio-btn" data-val="WhatsApp">WhatsApp</div>
+        <div class="radio-btn" data-val="Gaming">Gaming</div>
+      </div>
+      <p style="font-size:.75rem;color:var(--muted);margin-top:.4rem;">Select all that apply</p>
+    </div>
+
+    <div class="field">
+      <label>How many hours after bedtime do you actually sleep?</label>
+      <div class="radio-group" id="delay-group">
+        <div class="radio-btn" data-val="On time">On time</div>
+        <div class="radio-btn" data-val="30 min late">~30 min</div>
+        <div class="radio-btn" data-val="1 hr late">~1 hr</div>
+        <div class="radio-btn" data-val="2+ hrs late">2+ hrs</div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="goStep(1)">← Back</button>
+      <button class="btn btn-primary" onclick="goStep(3)">Next →</button>
+    </div>
+  </div>
+
+  <!-- STEP 3: Reaction test -->
+  <div class="card" id="step3">
+    <div class="card-title">⚡ Alertness Check</div>
+    <div class="card-sub">A quick reaction-time test to measure your current cognitive alertness. Click the box the moment it turns green!</div>
+
+    <div id="reaction-box" onclick="reactionClick()">
+      <p id="reaction-text">Click to Start Test</p>
+    </div>
+    <div id="reaction-result"></div>
+    <p style="font-size:.78rem;color:var(--muted);margin-top:.5rem;text-align:center;">3 rounds · takes ~15 seconds</p>
+
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="goStep(2)">← Back</button>
+      <button class="btn btn-primary" id="gen-btn" onclick="generateReport()" disabled>Generate Report 🚀</button>
+    </div>
+  </div>
+
+  <!-- LOADER -->
+  <div class="ai-loader" id="loader">
+    <div class="moon-orbit"></div>
+    <p>Analysing your sleep profile<br/>
+    <span class="typing-dots"><span></span><span></span><span></span></span></p>
+  </div>
+
+  <!-- REPORT -->
+  <div id="report">
+    <div class="report-header">
+      <div style="font-size:2rem">🌙</div>
+      <h2>Your SleepGuard Report</h2>
+      <div class="date" id="report-date"></div>
+      <div id="risk-badge-wrap"></div>
+    </div>
+
+    <div id="report-body"></div>
+
+    <div class="btn-row" style="justify-content:center;margin-top:2rem;">
+      <button class="btn btn-ghost" onclick="window.print()">🖨 Print / Save PDF</button>
+      <button class="btn btn-primary" onclick="resetApp()">Start Over 🔄</button>
+    </div>
+  </div>
+
+  <footer>Made with ☕ · <span>SleepGuard</span> · For IIT Gandhinagar Students</footer>
+</div>
+
+<script>
+/* ─── STARS ─── */
+(function(){
+  const c=document.getElementById('stars');
+  for(let i=0;i<80;i++){
+    const s=document.createElement('div');
+    s.className='star';
+    const sz=Math.random()*2+1;
+    s.style.cssText=`width:${sz}px;height:${sz}px;top:${Math.random()*100}%;left:${Math.random()*100}%;--d:${2+Math.random()*4}s;animation-delay:${Math.random()*4}s;opacity:${Math.random()*.6+.1}`;
+    c.appendChild(s);
+  }
+})();
+
+/* ─── RADIO BUTTONS ─── */
+document.querySelectorAll('.radio-group').forEach(g=>{
+  const multi = g.id==='apps-group';
+  g.querySelectorAll('.radio-btn').forEach(b=>{
+    b.addEventListener('click',()=>{
+      if(multi){ b.classList.toggle('selected'); }
+      else { g.querySelectorAll('.radio-btn').forEach(x=>x.classList.remove('selected')); b.classList.add('selected'); }
+    });
+  });
+});
+
+/* ─── STEP NAV ─── */
+let currentStep=1;
+function goStep(n){
+  document.querySelectorAll('.card').forEach(c=>c.classList.remove('active'));
+  const el=document.getElementById('step'+n);
+  if(el){ el.classList.add('active'); }
+  currentStep=n;
+  const pct=[25,50,75,100];
+  document.getElementById('prog-fill').style.width=pct[n-1]+'%';
+  ['1','2','3','4'].forEach((l,i)=>{
+    const lbl=document.getElementById('lbl-'+(i+1));
+    lbl.classList.remove('active','done');
+    if(i+1===n) lbl.classList.add('active');
+    else if(i+1<n) lbl.classList.add('done');
+  });
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* ─── REACTION TEST ─── */
+let rtState='idle', rtStart=0, rtRounds=0, rtTimes=[], rtTimer=null;
+function reactionClick(){
+  const box=document.getElementById('reaction-box');
+  const txt=document.getElementById('reaction-text');
+  const res=document.getElementById('reaction-result');
+  if(rtState==='idle'){
+    rtState='waiting'; rtTimes=[];rtRounds=0;
+    box.classList.add('waiting');
+    txt.textContent='⚠️ Wait for GREEN...';
+    res.textContent='';
+    scheduleGo();
+  } else if(rtState==='waiting'){
+    clearTimeout(rtTimer);
+    res.textContent='⚠️ Too early! Try again.';
+    res.style.color='var(--danger)';
+    rtState='idle'; box.classList.remove('waiting','go');
+    txt.textContent='Click to Start Test';
+  } else if(rtState==='go'){
+    const t=Date.now()-rtStart;
+    rtTimes.push(t);
+    rtRounds++;
+    box.classList.remove('go'); box.classList.add('waiting');
+    if(rtRounds>=3){
+      const avg=Math.round(rtTimes.reduce((a,b)=>a+b)/rtTimes.length);
+      rtAvg=avg;
+      res.innerHTML=`✅ Avg reaction time: <strong>${avg} ms</strong> &nbsp;`+ratingBadge(avg);
+      res.style.color='var(--success)';
+      box.classList.remove('waiting');
+      txt.textContent='✅ Test Complete';
+      rtState='done';
+      document.getElementById('gen-btn').disabled=false;
+      return;
+    }
+    txt.textContent=`Round ${rtRounds}/3 done · Wait...`;
+    scheduleGo();
+  }
+}
+function scheduleGo(){
+  const delay=1500+Math.random()*2500;
+  rtTimer=setTimeout(()=>{
+    const box=document.getElementById('reaction-box');
+    const txt=document.getElementById('reaction-text');
+    box.classList.remove('waiting'); box.classList.add('go');
+    txt.textContent='🟢 CLICK NOW!';
+    rtStart=Date.now(); rtState='go';
+  },delay);
+}
+function ratingBadge(ms){
+  if(ms<200) return '<span style="color:var(--success)">🚀 Excellent</span>';
+  if(ms<300) return '<span style="color:var(--success)">👍 Good</span>';
+  if(ms<450) return '<span style="color:var(--warning)">😐 Average</span>';
+  return '<span style="color:var(--danger)">😴 Fatigued</span>';
+}
+let rtAvg=0;
+
+/* ─── GATHER DATA ─── */
+function getData(){
+  const name=document.getElementById('name').value||'Student';
+  const bedtime=document.getElementById('bedtime').value||'23:00';
+  const waketime=document.getElementById('waketime').value||'06:30';
+  const workload=document.querySelector('#workload-group .selected')?.dataset.val||'Medium';
+  const habits=document.getElementById('habits').value||'No habits described.';
+  const apps=[...document.querySelectorAll('#apps-group .selected')].map(b=>b.dataset.val);
+  const delay=document.querySelector('#delay-group .selected')?.dataset.val||'Unknown';
+  return {name,bedtime,waketime,workload,habits,apps,delay};
+}
+
+/* ─── RISK CALC ─── */
+function calcRisk(d){
+  let score=0;
+  if(d.workload==='High') score+=2;
+  else if(d.workload==='Medium') score+=1;
+  if(d.delay==='2+ hrs late') score+=3;
+  else if(d.delay==='1 hr late') score+=2;
+  else if(d.delay==='30 min late') score+=1;
+  if(d.apps.length>=3) score+=2;
+  else if(d.apps.length>=1) score+=1;
+  if(rtAvg>400) score+=2;
+  else if(rtAvg>280) score+=1;
+  if(score<=2) return 'Low';
+  if(score<=5) return 'Medium';
+  return 'High';
+}
+
+/* ─── PHONE OFF TIME ─── */
+function phoneOffTime(bedtime){
+  const [h,m]=bedtime.split(':').map(Number);
+  let nh=h, nm=m-30;
+  if(nm<0){nm+=60;nh--;}
+  if(nh<0)nh=23;
+  return `${String(nh).padStart(2,'0')}:${String(nm).padStart(2,'0')}`;
+}
+
+/* ─── SLEEP DURATION ─── */
+function sleepDuration(bed,wake){
+  let [bh,bm]=bed.split(':').map(Number);
+  let [wh,wm]=wake.split(':').map(Number);
+  let mins=(wh*60+wm)-(bh*60+bm);
+  if(mins<0) mins+=1440;
+  return `${Math.floor(mins/60)}h ${mins%60}m`;
+}
+
+/* ─── WIND-DOWN ROUTINE ─── */
+function windDown(bedtime){
+  const [h,m]=bedtime.split(':').map(Number);
+  const steps=[];
+  const off=m===0?`${String(h-1).padStart(2,'0')}:30`:`${String(h).padStart(2,'0')}:${String(m-30).padStart(2,'0')}`;
+  const dim=`${String(h).padStart(2,'0')}:${String(Math.max(0,m-15)).padStart(2,'0')}`;
+  steps.push({t:phoneOffTime(bedtime), a:'📴 Put phone face-down. Enable Do Not Disturb.'});
+  steps.push({t:dim, a:'💡 Dim your room lights. Switch phone to grayscale.'});
+  steps.push({t:bedtime, a:'🛏️ Lie down. No screens. Try deep breathing (4-7-8 method).'});
+  return steps;
+}
+
+/* ─── RISK EXPLANATION ─── */
+function riskExplain(risk, d){
+  const msgs={
+    Low:`Great news, ${d.name}! Your sleep habits look fairly healthy. Minor tweaks to your bedtime routine could push you from good to great sleep consistency.`,
+    Medium:`${d.name}, your data shows some patterns that could be disrupting your sleep quality. With a structured wind-down routine and reduced late-night screen time, you can see noticeable improvement within a week.`,
+    High:`${d.name}, your current habits are likely causing significant sleep debt. High workload, late-night scrolling, and delayed sleep are all stacking up. An intervention plan is strongly recommended — even small changes will have a big impact.`
+  };
+  return msgs[risk];
+}
+
+/* ─── TIPS ─── */
+const tips=[
+  "Every 1 hour of quality sleep you gain is worth ~10% improvement in next-day cognitive performance.",
+  "Blue light from screens suppresses melatonin for up to 3 hours — your brain literally can't tell it's night.",
+  "Sleep-deprived students score on average 14% lower on problem-solving tasks.",
+  "The PVT (reaction time test) is used by NASA to measure astronaut fatigue — you just took a version of it!",
+  "Grayscale mode reduces screen appeal by removing the dopamine-triggering color rewards of social feeds."
+];
+
+/* ─── GENERATE REPORT ─── */
+function generateReport(){
+  const d=getData();
+  const risk=calcRisk(d);
+  const pot=phoneOffTime(d.bedtime);
+  const dur=sleepDuration(d.bedtime,d.waketime);
+  const routine=windDown(d.bedtime);
+  const tip=tips[Math.floor(Math.random()*tips.length)];
+  const appList=d.apps.length?d.apps.join(', '):'Not specified';
+
+  // Show loader
+  document.getElementById('step3').classList.remove('active');
+  document.getElementById('loader').classList.add('active');
+
+  setTimeout(()=>{
+    document.getElementById('loader').classList.remove('active');
+    buildReport(d,risk,pot,dur,routine,tip,appList);
+  },2200);
+}
+
+function buildReport(d,risk,pot,dur,routine,tip,appList){
+  // Date
+  document.getElementById('report-date').textContent=new Date().toLocaleDateString('en-IN',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+
+  // Risk badge
+  const riskClass={'Low':'risk-low','Medium':'risk-medium','High':'risk-high'}[risk];
+  const riskEmoji={'Low':'🟢','Medium':'🟡','High':'🔴'}[risk];
+  document.getElementById('risk-badge-wrap').innerHTML=`<div class="risk-badge ${riskClass}">${riskEmoji} ${risk} Risk</div>`;
+
+  // Body
+  const rtLabel = rtAvg>0 ? `${rtAvg}ms` : 'N/A';
+  const rtColor = rtAvg>400?'var(--danger)':rtAvg>280?'var(--warning)':'var(--success)';
+
+  document.getElementById('report-body').innerHTML=`
+
+    <div class="section-block">
+      <h3>📊 Sleep Overview — ${d.name}</h3>
+      <div class="score-row">
+        <div class="score-chip"><div class="val">${dur}</div><div class="lbl">Target Sleep</div></div>
+        <div class="score-chip"><div class="val" style="color:${rtColor}">${rtLabel}</div><div class="lbl">Reaction Time</div></div>
+        <div class="score-chip"><div class="val">${d.workload}</div><div class="lbl">Workload</div></div>
+      </div>
+      <p>${riskExplain(risk,d)}</p>
+    </div>
+
+    <div class="section-block">
+      <h3>📴 Tonight's Phone-Off Time</h3>
+      <div class="phone-off-time">
+        <div class="time-big">${pot}</div>
+        <p>30 minutes before your target bedtime of ${d.bedtime}</p>
+      </div>
+      <p style="font-size:.82rem;color:var(--muted);">Put your phone face-down at this time. Enable <strong>Do Not Disturb</strong> and switch to <strong>Grayscale mode</strong> to reduce the visual dopamine reward of scrolling.</p>
+    </div>
+
+    <div class="section-block">
+      <h3>🌙 Wind-Down Routine</h3>
+      <ul>
+        ${routine.map(r=>`<li><strong>${r.t}</strong> — ${r.a}</li>`).join('')}
+      </ul>
+    </div>
+
+    <div class="section-block">
+      <h3>🚫 Apps to Restrict Tonight</h3>
+      <p>Based on your inputs, consider temporarily restricting: <strong>${appList}</strong>.</p>
+      <p style="margin-top:.5rem;">On Android: <em>Digital Wellbeing → App Timers</em>. On iOS: <em>Screen Time → App Limits</em>. Set the cut-off 30 minutes before <strong>${pot}</strong>.</p>
+    </div>
+
+    <div class="section-block">
+      <h3>⚡ Alertness Score</h3>
+      <p>Your reaction time: <span class="reaction-chip" style="color:${rtColor}">${rtLabel}</span></p>
+      <p style="margin-top:.6rem;">${rtAvg>400?'Your reaction time suggests significant fatigue. Prioritise sleep tonight — avoid any all-nighters.':rtAvg>280?'Moderate alertness detected. A consistent sleep schedule will improve your cognitive speed within days.':'Excellent alertness! Keep up your sleep routine to maintain this performance.'}</p>
+    </div>
+
+    <div class="tip-box">
+      <p>💡 <strong>Did you know?</strong> ${tip}</p>
+    </div>
+
+    <div class="section-block">
+      <h3>📅 7-Day Sleep Consistency Tracker</h3>
+      <p style="font-size:.8rem;color:var(--muted);margin-bottom:.8rem;">Fill this in each morning to track your progress.</p>
+      <table class="tracker-table">
+        <thead><tr><th>Day</th><th>Bedtime</th><th>Wake</th><th>Quality</th><th>Scrolled?</th></tr></thead>
+        <tbody>
+          ${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(day=>`<tr>
+            <td>${day}</td>
+            <td>—</td><td>—</td>
+            <td><span class="dot"></span></td>
+            <td><span class="dot"></span></td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+
+  document.getElementById('report').classList.add('active');
+  document.getElementById('prog-fill').style.width='100%';
+  ['1','2','3'].forEach(n=>{ document.getElementById('lbl-'+n).classList.remove('active'); document.getElementById('lbl-'+n).classList.add('done'); });
+  document.getElementById('lbl-4').classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function resetApp(){
+  document.getElementById('report').classList.remove('active');
+  document.getElementById('name').value='';
+  document.getElementById('habits').value='';
+  document.querySelectorAll('.radio-btn').forEach(b=>b.classList.remove('selected'));
+  rtState='idle'; rtAvg=0; rtRounds=0; rtTimes=[];
+  document.getElementById('reaction-box').className='';
+  document.getElementById('reaction-text').textContent='Click to Start Test';
+  document.getElementById('reaction-result').textContent='';
+  document.getElementById('gen-btn').disabled=true;
+  goStep(1);
+}
+</script>
+</body>
+</html>
